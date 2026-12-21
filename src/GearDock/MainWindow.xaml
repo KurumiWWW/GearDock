@@ -1,0 +1,214 @@
+<Window x:Class="GearDock.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:GearDock"
+        Title="GearDock · 设备信息" Width="204" Height="70"
+        WindowStyle="None" ResizeMode="NoResize" ShowActivated="False"
+        AllowsTransparency="True" Background="Transparent"
+        FontFamily="Century Gothic, Segoe UI Variable Display, Segoe UI, Microsoft YaHei UI"
+        UseLayoutRounding="True">
+    <Border x:Name="Card" CornerRadius="10" BorderThickness="1" Padding="12,0"
+            MouseLeftButtonDown="BeginDrag" MouseLeftButtonUp="EndDrag"
+            MouseMove="MoveWidget" LostMouseCapture="FinishDrag">
+        <Border.Style>
+            <Style TargetType="Border">
+                <Setter Property="Background">
+                    <Setter.Value>
+                        <LinearGradientBrush StartPoint="0,0" EndPoint="0.7,1">
+                            <GradientStop Color="#307F909F"/>
+                            <GradientStop Color="#39151D28" Offset="0.55"/>
+                            <GradientStop Color="#32111B26" Offset="1"/>
+                        </LinearGradientBrush>
+                    </Setter.Value>
+                </Setter>
+                <Style.Triggers>
+                    <Trigger Property="IsMouseOver" Value="True">
+                        <Setter Property="Background" Value="#80131B25"/>
+                    </Trigger>
+                </Style.Triggers>
+            </Style>
+        </Border.Style>
+        <Border.Resources>
+            <SolidColorBrush x:Key="DeviceNameBrush" Color="#DDFFFFFF"/>
+            <Style x:Key="ToolbarButton" TargetType="Button">
+                <Setter Property="Width" Value="24"/>
+                <Setter Property="Height" Value="24"/>
+                <Setter Property="FontFamily" Value="Segoe Fluent Icons, Segoe MDL2 Assets"/>
+                <Setter Property="FontSize" Value="12"/>
+                <Setter Property="Foreground" Value="#C4FFFFFF"/>
+                <Setter Property="Background" Value="Transparent"/>
+                <Setter Property="Cursor" Value="Hand"/>
+                <Setter Property="ToolTipService.InitialShowDelay" Value="350"/>
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="Button">
+                            <Grid Background="Transparent">
+                                <Border Margin="1,2" CornerRadius="6" Background="{TemplateBinding Background}"/>
+                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </Grid>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter Property="Foreground" Value="White"/>
+                                    <Setter Property="Background" Value="#20FFFFFF"/>
+                                </Trigger>
+                                <Trigger Property="IsPressed" Value="True">
+                                    <Setter Property="Background" Value="#38FFFFFF"/>
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+            <Style x:Key="DeviceLogo" TargetType="Path">
+                <Setter Property="Width" Value="14"/>
+                <Setter Property="Height" Value="14"/>
+                <Setter Property="Margin" Value="0,0,5,0"/>
+                <Setter Property="Stretch" Value="Uniform"/>
+                <Setter Property="Fill" Value="{StaticResource DeviceNameBrush}"/>
+                <Setter Property="Data" Value="{x:Static local:MainWindow.RazerLogo}"/>
+                <Style.Triggers>
+                    <DataTrigger Binding="{Binding IsSteelSeries}" Value="True">
+                        <Setter Property="Data" Value="{x:Static local:MainWindow.SteelSeriesLogo}"/>
+                    </DataTrigger>
+                    <DataTrigger Binding="{Binding IsSony}" Value="True">
+                        <Setter Property="Data" Value="{x:Static local:MainWindow.PlayStationLogo}"/>
+                    </DataTrigger>
+                    <Trigger Property="Data" Value="{x:Null}">
+                        <Setter Property="Visibility" Value="Collapsed"/>
+                    </Trigger>
+                </Style.Triggers>
+            </Style>
+            <DataTemplate x:Key="BatteryLevel">
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock x:Name="StatusText" Text="充电中" Visibility="Collapsed"
+                               VerticalAlignment="Bottom" Margin="0,0,6,3"/>
+                    <TextBlock x:Name="Level" FontSize="16" Typography.NumeralAlignment="Tabular">
+                        <Run Text="{Binding LevelText, Mode=OneWay}"/><Run FontSize="10" Text=" %"/>
+                    </TextBlock>
+                </StackPanel>
+                <DataTemplate.Triggers>
+                    <DataTrigger Binding="{Binding Reading.Charging}" Value="True">
+                        <Setter TargetName="StatusText" Property="Visibility" Value="Visible"/>
+                    </DataTrigger>
+                    <DataTrigger Binding="{Binding Reading.Percent}" Value="{x:Null}">
+                        <Setter TargetName="Level" Property="Visibility" Value="Collapsed"/>
+                        <Setter TargetName="StatusText" Property="Text" Value="{Binding Summary}"/>
+                        <Setter TargetName="StatusText" Property="Margin" Value="0,0,0,3"/>
+                        <Setter TargetName="StatusText" Property="Visibility" Value="Visible"/>
+                    </DataTrigger>
+                </DataTemplate.Triggers>
+            </DataTemplate>
+        </Border.Resources>
+        <Border.ContextMenu>
+            <ContextMenu x:Name="WidgetMenu">
+                <MenuItem x:Name="LockPosition" Header="锁定位置" IsCheckable="True" Click="ChangeLock"/>
+                <MenuItem Header="刷新设备" Click="RefreshDevices"/>
+                <Separator/>
+                <MenuItem Header="设置" Click="OpenSettings"/>
+                <MenuItem Header="退出" Click="ExitApp" StaysOpenOnClick="True"/>
+            </ContextMenu>
+        </Border.ContextMenu>
+        <Border.BorderBrush>
+            <LinearGradientBrush StartPoint="0,0" EndPoint="0.35,1">
+                <GradientStop Color="#42FFFFFF"/>
+                <GradientStop Color="#13FFFFFF" Offset="0.6"/>
+                <GradientStop Color="#21EBF5FF" Offset="1"/>
+            </LinearGradientBrush>
+        </Border.BorderBrush>
+        <StackPanel VerticalAlignment="Center">
+            <StackPanel x:Name="WidgetToolbar" Orientation="Horizontal" HorizontalAlignment="Right"
+                        Height="24" Margin="0,0,-5,0">
+                <Button x:Name="RefreshButton" Style="{StaticResource ToolbarButton}" Click="RefreshDevices"
+                        ToolTip="刷新设备" AutomationProperties.Name="刷新设备">
+                    <TextBlock Text="&#xE72C;" RenderTransformOrigin="0.5,0.5">
+                        <TextBlock.RenderTransform>
+                            <RotateTransform x:Name="RefreshRotation"/>
+                        </TextBlock.RenderTransform>
+                    </TextBlock>
+                    <Button.Triggers>
+                        <EventTrigger RoutedEvent="Button.Click">
+                            <BeginStoryboard>
+                                <Storyboard>
+                                    <DoubleAnimation Storyboard.TargetName="RefreshRotation" Storyboard.TargetProperty="Angle"
+                                                     From="0" To="360" Duration="0:0:0.45" DecelerationRatio="0.5" FillBehavior="Stop"/>
+                                </Storyboard>
+                            </BeginStoryboard>
+                        </EventTrigger>
+                    </Button.Triggers>
+                </Button>
+                <Button x:Name="SettingsButton" Style="{StaticResource ToolbarButton}" Click="OpenSettings"
+                        Content="&#xE713;" ToolTip="设置" AutomationProperties.Name="设置"/>
+            </StackPanel>
+            <ItemsControl x:Name="DeviceRows">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Grid Height="{x:Static local:MainWindow.DeviceRowHeight}" Background="Transparent">
+                            <Grid.ToolTip>
+                                <StackPanel>
+                                    <TextBlock Text="{Binding Name}"/>
+                                    <StackPanel x:Name="BatteryInfo">
+                                        <TextBlock Text="{Binding Battery.Status}"/>
+                                        <TextBlock Text="{Binding Battery.LastCheck}"/>
+                                    </StackPanel>
+                                    <TextBlock Text="右键可锁定或解锁位置"/>
+                                </StackPanel>
+                            </Grid.ToolTip>
+                            <StackPanel VerticalAlignment="Center" Margin="0,-2,0,0">
+                                <StackPanel.Effect>
+                                    <DropShadowEffect BlurRadius="2.5" ShadowDepth="0.5" Direction="270" Color="#08111B" Opacity="0.65"/>
+                                </StackPanel.Effect>
+                                <Grid Height="20" TextBlock.FontSize="10">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <Path Style="{StaticResource DeviceLogo}" VerticalAlignment="Bottom" Margin="0,0,5,2"/>
+                                    <TextBlock Grid.Column="1" Text="{Binding DisplayName}" TextTrimming="CharacterEllipsis"
+                                               Foreground="{StaticResource DeviceNameBrush}" VerticalAlignment="Bottom" Margin="0,0,6,2"/>
+                                    <ContentControl Grid.Column="2" Content="{Binding Battery}" VerticalAlignment="Bottom"
+                                                    ContentTemplate="{StaticResource BatteryLevel}" x:Name="LevelControl"
+                                                    Foreground="{Binding Battery.Accent}" AutomationProperties.Name="{Binding Battery.Summary}"/>
+                                    <TextBlock Grid.Column="2" Text="{Binding Status}" VerticalAlignment="Bottom" Margin="0,0,0,2"
+                                               Foreground="#D6C2E5FB" x:Name="Connection" Visibility="Collapsed"/>
+                                </Grid>
+                                <Border x:Name="Track" Height="2" Margin="0,4,0,0" CornerRadius="1" Background="#33FFFFFF">
+                                    <Border CornerRadius="1" Background="{Binding Battery.Accent}">
+                                        <Border.RenderTransform>
+                                            <ScaleTransform ScaleX="{Binding Battery.Fill, FallbackValue=0}"/>
+                                        </Border.RenderTransform>
+                                    </Border>
+                                </Border>
+                            </StackPanel>
+                        </Grid>
+                        <DataTemplate.Triggers>
+                            <DataTrigger Binding="{Binding Battery}" Value="{x:Null}">
+                                <Setter TargetName="LevelControl" Property="Visibility" Value="Collapsed"/>
+                                <Setter TargetName="BatteryInfo" Property="Visibility" Value="Collapsed"/>
+                                <Setter TargetName="Track" Property="Visibility" Value="Collapsed"/>
+                                <Setter TargetName="Connection" Property="Visibility" Value="Visible"/>
+                            </DataTrigger>
+                        </DataTemplate.Triggers>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <Border x:Name="GamesPanel" Visibility="Collapsed" Margin="0,5,0,8" Padding="0,5,0,0"
+                    BorderBrush="#28FFFFFF" BorderThickness="0,1,0,0">
+                <StackPanel>
+                    <TextBlock Text="今日待启动" FontSize="10" Foreground="#AFBFCE" Margin="0,0,0,3"/>
+                    <ScrollViewer x:Name="GamesScroll" MaxHeight="120" VerticalScrollBarVisibility="Auto"
+                                  HorizontalScrollBarVisibility="Disabled">
+                        <ItemsControl x:Name="GameRows">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding}" FontSize="11" Foreground="#DDFFFFFF"
+                                               TextTrimming="CharacterEllipsis" Margin="0,2"/>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </Border>
+</Window>

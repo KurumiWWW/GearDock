@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="src/GearDock/GearDock.csproj" />
+  <Project Path="tests/GearDock.Tests/GearDock.Tests.csproj" />
+</Solution>
